@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Nhật ký đồng bộ{% endblock %}
+{% set statuses = {
+    'CREATED': 'Đã tạo',
+    'UPDATED': 'Đã cập nhật',
+    'UNCHANGED': 'Không thay đổi',
+    'DELETED': 'Đã xóa',
+    'FAILED': 'Thất bại'
+} %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Nhật ký đồng bộ</h1>
+            <p>Academic → LMS</p>
+        </div>
+        {% if runs %}
+            <form class="run-picker" method="get" action="{{ url_for('logs') }}">
+                <label for="run">Lần chạy</label>
+                <div class="form-actions">
+                    <select id="run" name="run">
+                        {% for run in runs %}
+                            <option value="{{ run.run_id }}"{% if run.run_id == run_id %} selected{% endif %}>{{ run.started_at[:19] }} · {{ run.run_id[:8] }}</option>
+                        {% endfor %}
+                    </select>
+                    <button class="secondary" type="submit">Xem</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+    {% if entries %}
+        <dl class="summary logs-summary">
+            {% for status, label in statuses.items() %}
+                <div class="panel stat">
+                    <dt>{{ label }}</dt>
+                    <dd>{{ totals.get(status, 0) }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+        <div class="panel table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã sinh viên</th>
+                        <th scope="col">Thời điểm (UTC+7)</th>
+                        <th scope="col">Kết quả</th>
+                        <th scope="col">Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                        <tr>
+                            <th scope="row" class="mono">{{ entry.student_id }}</th>
+                            <td class="mono">{{ entry.happened_at[:19] }}</td>
+                            <td><span class="status {{ entry.status|lower }}">{{ statuses[entry.status] }}</span></td>
+                            <td>{{ entry.detail or '—' }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="panel empty-state">
+            <p>Chưa có lần đồng bộ nào.</p>
+            <a href="{{ url_for('students') }}">Về danh sách sinh viên</a>
+        </div>
+    {% endif %}
+{% endblock %}

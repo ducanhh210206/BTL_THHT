@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Danh sách sinh viên{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>Danh sách sinh viên</h1>
+            <p>{{ 'Bản sao hồ sơ trong LMS' if system == 'lms' else 'Hồ sơ gốc trong Academic' }} · {{ students|length }} sinh viên</p>
+        </div>
+        {% if system == 'academic' %}
+            <div class="form-actions student-actions">
+                <a class="button-link" href="{{ url_for('add_student') }}">Thêm sinh viên</a>
+                {% if students or pending_deletions %}
+                    <form method="post" action="{{ url_for('sync') }}">
+                        <button type="submit">Đồng bộ tất cả sang LMS</button>
+                    </form>
+                {% endif %}
+                {% if students %}
+                    <a class="button-link danger-outline" href="{{ url_for('delete_all_students') }}">Xóa toàn bộ sinh viên</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+    {% if created %}
+        <p class="notice" role="status">Đã thêm sinh viên {{ created }} vào Academic. Bấm <strong>Đồng bộ</strong> ở dòng {{ created }} để tạo hồ sơ bên LMS.</p>
+    {% elif updated %}
+        <p class="notice" role="status">Đã lưu hồ sơ {{ updated }} trong Academic. Bấm <strong>Đồng bộ</strong> ở dòng {{ updated }} để gửi thay đổi sang LMS.</p>
+    {% elif deleted %}
+        <p class="notice" role="status">Đã xóa {{ deleted }} sinh viên khỏi Academic.</p>
+    {% endif %}
+    {% if system == 'academic' and pending_deletions %}
+        <p class="notice">Có {{ pending_deletions }} mã chờ xóa bên LMS. Bấm <strong>Đồng bộ tất cả sang LMS</strong> để xử lý.</p>
+    {% endif %}
+    <div class="panel table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Mã sinh viên</th>
+                    <th scope="col">Họ và tên</th>
+                    <th scope="col">Email</th>
+                    {% if system == 'academic' %}<th scope="col">Thao tác</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for student in students %}
+                    <tr{% if student.student_id in (updated, created) %} class="changed"{% endif %}>
+                        <th scope="row" class="mono">{{ student.student_id }}</th>
+                        <td>{{ student.full_name }}</td>
+                        <td>{{ student.email }}</td>
+                        {% if system == 'academic' %}
+                            <td>
+                                <div class="row-actions">
+                                    <a class="row-link" href="{{ url_for('edit_student', student_id=student.student_id) }}" aria-label="Chỉnh sửa {{ student.student_id }}">Chỉnh sửa</a>
+                                    <form method="post" action="{{ url_for('sync', student_id=student.student_id) }}">
+                                        <button class="secondary row-sync" type="submit" aria-label="Đồng bộ {{ student.student_id }} sang LMS">Đồng bộ</button>
+                                    </form>
+                                </div>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% else %}
+                    <tr><td colspan="{{ 4 if system == 'academic' else 3 }}">Chưa có sinh viên.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{% endblock %} | {{ 'LMS' if system == 'lms' else 'Academic' }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body{% if system == 'lms' %} class="lms"{% endif %}>
+    <header class="topbar">
+        <div class="container topbar-content">
+            <a class="brand" href="{{ url_for('students') }}">
+                <span class="brand-mark" aria-hidden="true">{{ 'L' if system == 'lms' else 'A' }}</span>
+                {{ 'LMS' if system == 'lms' else 'Academic' }}
+            </a>
+            <nav aria-label="Điều hướng chính">
+                <a href="{{ url_for('students') }}"{% if request.endpoint == 'students' %} aria-current="page"{% endif %}>Sinh viên</a>
+                {% if system == 'lms' %}
+                    <a href="http://127.0.0.1:8000/">Mở Academic ↗</a>
+                {% else %}
+                    <a href="{{ url_for('compare') }}"{% if request.endpoint == 'compare' %} aria-current="page"{% endif %}>So sánh dữ liệu</a>
+                    <a href="{{ url_for('logs') }}"{% if request.endpoint == 'logs' %} aria-current="page"{% endif %}>Nhật ký</a>
+                    <a href="{{ config.LMS_BROWSER_URL }}">Mở LMS ↗</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+    <main class="container content">
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

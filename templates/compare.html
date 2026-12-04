@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}So sánh dữ liệu{% endblock %}
+{% set statuses = {
+    'match': 'Trùng khớp',
+    'different': 'Khác dữ liệu',
+    'academic-only': 'Chưa có bên LMS',
+    'lms-only': 'Chưa có bên Academic'
+} %}
+{% block content %}
+    <div class="page-heading">
+        <div>
+            <h1>So sánh dữ liệu</h1>
+            <p>Đối chiếu họ tên và email theo mã sinh viên</p>
+        </div>
+        {% if not error %}
+            <form method="post" action="{{ url_for('sync') }}">
+                <button type="submit">Đồng bộ tất cả sang LMS</button>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if error %}
+        <div class="panel empty-state">
+            <p class="notice notice-error" role="alert">{{ error }}</p>
+            <a class="button-link" href="{{ url_for('compare') }}">Tải lại</a>
+        </div>
+    {% else %}
+        <dl class="summary">
+            {% for status, label in statuses.items() %}
+                <div class="panel stat">
+                    <dt>{{ label }}</dt>
+                    <dd>{{ totals.get(status, 0) }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+        <div class="panel table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Mã sinh viên</th>
+                        <th scope="col">Academic</th>
+                        <th scope="col">LMS</th>
+                        <th scope="col">Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        <tr{% if row.status != 'match' %} class="changed"{% endif %}>
+                            <th scope="row" class="mono">{{ row.student_id }}</th>
+                            {% for profile in (row.academic, row.lms) %}
+                                <td>
+                                    {% if profile is not none %}
+                                        {{ profile.full_name }}
+                                        <span class="profile-email">{{ profile.email }}</span>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                            {% endfor %}
+                            <td>
+                                <span class="status {{ row.status }}">{{ statuses[row.status] }}</span>
+                                {% if row.academic is not none and row.status != 'match' %}
+                                    <form class="comparison-sync" method="post" action="{{ url_for('sync', student_id=row.student_id) }}">
+                                        <button class="secondary row-sync" type="submit" aria-label="Đồng bộ {{ row.student_id }} sang LMS">Đồng bộ</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4">Chưa có hồ sơ ở cả hai hệ thống.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

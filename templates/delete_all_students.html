@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Xóa toàn bộ sinh viên{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <h1>Xóa toàn bộ sinh viên</h1>
+    </div>
+    <div class="panel empty-state">
+        {% if count %}
+            <p>Bạn sắp xóa <strong>{{ count }} sinh viên</strong> khỏi Academic.</p>
+            <p>Sau khi xác nhận, bấm <strong>Đồng bộ tất cả sang LMS</strong> để xóa các bản sao tương ứng.</p>
+            <form class="form-actions" method="post">
+                <button class="danger" type="submit">Xác nhận xóa {{ count }} sinh viên</button>
+                <a href="{{ url_for('students') }}">Hủy</a>
+            </form>
+        {% else %}
+            <p>Academic hiện chưa có sinh viên.</p>
+            <a href="{{ url_for('students') }}">Về danh sách sinh viên</a>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ "Chỉnh sửa sinh viên" if editing else "Thêm sinh viên" }}{% endblock %}
+{% block content %}
+    <div class="page-heading">
+        <h1>{{ "Chỉnh sửa sinh viên" if editing else "Thêm sinh viên" }}</h1>
+    </div>
+    <form class="panel edit-form" method="post">
+        {% for name, label, input_type, max_length in [
+            ('student_id', 'Mã sinh viên', 'text', 32),
+            ('full_name', 'Họ và tên', 'text', 120),
+            ('email', 'Địa chỉ email', 'email', 254)
+        ] %}
+            <div class="form-field">
+                <label for="{{ name }}">{{ label }}</label>
+                <input id="{{ name }}" name="{{ name }}" type="{{ input_type }}"
+                    value="{{ fields[name] }}" maxlength="{{ max_length }}" required
+                    {% if name == 'student_id' %}placeholder="SV011"{% endif %}
+                    {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}>
+                {% if errors.get(name) %}
+                    <p class="field-error" id="{{ name }}-error" role="alert">{{ errors[name] }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit">{{ "Lưu thay đổi" if editing else "Lưu sinh viên" }}</button>
+            <a href="{{ url_for('students') }}">Quay lại</a>
+        </div>
+    </form>
+{% endblock %}
