@@ -9,7 +9,8 @@ from flask import abort, redirect, render_template, request, url_for
 
 from academic.compare import compare_students
 from academic.sync import sync_students
-from common import PROJECT_ROOT, connect, create_web_app, init_students, list_students, valid_email
+from common import LOCAL_LMS_URL, PROJECT_ROOT, connect, create_web_app, init_students, list_students, valid_email
+from local_tls import create_client_context
 
 
 def student_fields(initial=None):
@@ -60,11 +61,13 @@ def create_app(config=None):
     app = create_web_app(__name__)
     app.config.from_mapping(
         DATABASE=PROJECT_ROOT / "data" / "academic.db",
-        LMS_URL=os.environ.get("LMS_URL", "http://127.0.0.1:8001"),
-        LMS_BROWSER_URL=os.environ.get("LMS_BROWSER_URL", "http://127.0.0.1:8001"),
+        LMS_URL=os.environ.get("LMS_URL", LOCAL_LMS_URL),
+        LMS_BROWSER_URL=os.environ.get("LMS_BROWSER_URL", LOCAL_LMS_URL),
+        LMS_CA_FILE=os.environ.get("LMS_CA_FILE"),
         LMS_TIMEOUT=2,
     )
     app.config.update(config or {})
+    lms_context = create_client_context(app.config["LMS_URL"], app.config["LMS_CA_FILE"])
     database = app.config["DATABASE"]
     init_students(database)
     with closing(connect(database)) as connection, connection:
@@ -206,7 +209,9 @@ def create_app(config=None):
 
     @app.get("/compare")
     def compare():
-        rows, error = compare_students(database, app.config["LMS_URL"], app.config["LMS_TIMEOUT"])
+        rows, error = compare_students(
+            database, app.config["LMS_URL"], app.config["LMS_TIMEOUT"], tls_context=lms_context
+        )
         return render_template(
             "compare.html",
             system="academic",
@@ -220,7 +225,8 @@ def create_app(config=None):
     def sync(student_id=None):
         with sync_lock:
             run_id = sync_students(
-                database, app.config["LMS_URL"], app.config["LMS_TIMEOUT"], student_id=student_id
+                database, app.config["LMS_URL"], app.config["LMS_TIMEOUT"],
+                student_id=student_id, tls_context=lms_context,
             )
         if run_id is None:
             if student_id is not None:

@@ -1,23 +1,29 @@
 import json
 from http.client import HTTPException
-from urllib.error import HTTPError
+from ssl import SSLCertVerificationError
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
 from common import list_students
+from local_tls import LMS_CERTIFICATE_ERROR
 
 
 PROFILE_FIELDS = ("student_id", "full_name", "email")
 INVALID_RESPONSE = "LMS trả về danh sách hồ sơ sai định dạng."
 
 
-def read_lms_students(lms_url, timeout):
+def read_lms_students(lms_url, timeout, *, tls_context=None):
     try:
-        with urlopen(f"{lms_url.rstrip('/')}/api/students", timeout=timeout) as response:
+        with urlopen(
+            f"{lms_url.rstrip('/')}/api/students", timeout=timeout, context=tls_context
+        ) as response:
             payload = json.load(response)
     except HTTPError as error:
         error.close()
         return {}, f"LMS trả về HTTP {error.code}. Chưa thể so sánh hồ sơ."
-    except (OSError, HTTPException):
+    except (OSError, HTTPException) as error:
+        if isinstance(error, URLError) and isinstance(error.reason, SSLCertVerificationError):
+            return {}, LMS_CERTIFICATE_ERROR
         return {}, "Không kết nối được với LMS. Kiểm tra ứng dụng LMS rồi tải lại trang."
     except ValueError:
         return {}, INVALID_RESPONSE
@@ -40,8 +46,8 @@ def read_lms_students(lms_url, timeout):
     return by_id, None
 
 
-def compare_students(database, lms_url, timeout):
-    lms_by_id, error = read_lms_students(lms_url, timeout)
+def compare_students(database, lms_url, timeout, *, tls_context=None):
+    lms_by_id, error = read_lms_students(lms_url, timeout, tls_context=tls_context)
     if error:
         return [], error
 

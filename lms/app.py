@@ -1,13 +1,17 @@
+import os
 from contextlib import closing
 
 from flask import render_template, request
 
-from common import PROJECT_ROOT, connect, create_web_app, init_students, list_students, valid_email
+from common import LOCAL_ACADEMIC_URL, PROJECT_ROOT, connect, create_web_app, init_students, list_students, valid_email
 
 
 def create_app(config=None):
     app = create_web_app(__name__)
-    app.config.from_mapping(DATABASE=PROJECT_ROOT / "data" / "lms.db")
+    app.config.from_mapping(
+        DATABASE=PROJECT_ROOT / "data" / "lms.db",
+        ACADEMIC_BROWSER_URL=os.environ.get("ACADEMIC_BROWSER_URL", LOCAL_ACADEMIC_URL),
+    )
     app.config.update(config or {})
     database = app.config["DATABASE"]
     init_students(database)

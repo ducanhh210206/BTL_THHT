@@ -19,6 +19,8 @@ STUDENT_NAMES = (
     "Phan Hà Phương",
     "Vũ Đức Thành",
 )
+LOCAL_ACADEMIC_URL = "https://127.0.0.1:8000"
+LOCAL_LMS_URL = "https://127.0.0.1:8001"
 EMAIL_PATTERN = re.compile(r"[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+")
 
 

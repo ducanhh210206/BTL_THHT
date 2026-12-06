@@ -11,19 +11,35 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+Tạo chứng chỉ HTTPS dành cho localhost một lần. Máy cần có lệnh `openssl`.
+
+```bash
+.venv/bin/python -m local_tls
+```
+
 Ở terminal 1, chạy LMS.
 
 ```bash
-.venv/bin/python -m flask --app lms.app run --port 8001
+.venv/bin/python -m flask --app lms.app run --port 8001 --cert certs/localhost.pem --key certs/localhost-key.pem
 ```
 
 Ở terminal 2, chạy Academic.
 
 ```bash
-.venv/bin/python -m flask --app academic.app run --port 8000
+.venv/bin/python -m flask --app academic.app run --port 8000 --cert certs/localhost.pem --key certs/localhost-key.pem
 ```
 
-Mở [danh sách Academic](http://127.0.0.1:8000/), [danh sách LMS](http://127.0.0.1:8001/) và [nhật ký đồng bộ](http://127.0.0.1:8000/logs) trên trình duyệt. Dừng từng ứng dụng bằng `Ctrl+C` ở terminal tương ứng.
+Mở [danh sách Academic](https://127.0.0.1:8000/), [danh sách LMS](https://127.0.0.1:8001/) và [nhật ký đồng bộ](https://127.0.0.1:8000/logs) trên trình duyệt. Dừng từng ứng dụng bằng `Ctrl+C` ở terminal tương ứng.
+
+Academic xác minh tên máy chủ và chứng chỉ HTTPS của LMS. Nếu chạy LMS bằng chứng chỉ khác, đặt `LMS_CA_FILE` thành đường dẫn chứng chỉ tin cậy trước khi chạy Academic. Thư mục `certs/` chứa chứng chỉ và khóa riêng của từng máy, được Git bỏ qua.
+
+Có thể kiểm tra API bằng chứng chỉ đã tạo mà không cần cài chứng chỉ vào macOS.
+
+```bash
+curl --cacert certs/localhost.pem https://127.0.0.1:8001/api/students
+```
+
+Nếu Safari hoặc Chrome hỏi về độ tin cậy, có thể nhập riêng `certs/localhost.pem` vào **Keychain Access** và tin cậy chứng chỉ này cho SSL trên máy phát triển.
 
 ## Kịch bản demo
 
@@ -44,7 +60,7 @@ Chạy các ca sau trên dữ liệu mẫu và dùng **Đồng bộ tất cả s
 
 ## So sánh dữ liệu trước và sau đồng bộ
 
-Trên Academic, chọn [So sánh dữ liệu](http://127.0.0.1:8000/compare). Academic gọi `GET /api/students` của LMS rồi đối chiếu họ tên và email theo `student_id`.
+Trên Academic, chọn [So sánh dữ liệu](https://127.0.0.1:8000/compare). Academic gọi `GET /api/students` của LMS rồi đối chiếu họ tên và email theo `student_id`.
 
 1. Sửa email của `SV003` trong Academic rồi mở lại trang so sánh. Dòng `SV003` ghi **Khác dữ liệu** và hiển thị cả hai email.
 2. Bấm **Đồng bộ** ngay tại dòng `SV003`. Nhật ký của lần chạy chỉ có một dòng cho `SV003`. Chọn **So sánh dữ liệu** để kiểm tra trạng thái **Trùng khớp**.
@@ -75,6 +91,6 @@ Academic → đọc hồ sơ từ academic.db
 
 Academic là nguồn có thẩm quyền với mã sinh viên, họ tên và email hồ sơ vì đây là nơi quản lý và cập nhật thông tin sinh viên. LMS dùng bản sao để phục vụ việc học và tự quản lý dữ liệu học tập của mình. Hai hệ thống đối chiếu theo `student_id`, một mã ổn định khi email thay đổi.
 
-Kết nối qua HTTP cho phép Academic gửi yêu cầu và nhận phản hồi từ LMS. Tích hợp còn cần quy tắc về mã định danh, quyền sở hữu dữ liệu, trường được cập nhật và cách xử lý lỗi. Trong ví dụ này, dữ liệu bị lệch khi Academic đổi email và LMS chưa áp dụng thay đổi.
+Kết nối qua HTTPS cho phép Academic gửi yêu cầu và nhận phản hồi từ LMS. Tích hợp còn cần quy tắc về mã định danh, quyền sở hữu dữ liệu, trường được cập nhật và cách xử lý lỗi. Trong ví dụ này, dữ liệu bị lệch khi Academic đổi email và LMS chưa áp dụng thay đổi.
 
 API của LMS tạo hồ sơ khi mã sinh viên chưa có và cập nhật khi hồ sơ đã có nhưng khác dữ liệu nhận được. Gửi lại cùng hồ sơ trả về `UNCHANGED`. Academic ghi kết quả từng sinh viên theo mã lần chạy và tiếp tục xử lý khi một hồ sơ lỗi. Trang **Nhật ký** cho phép mở lại các lần đồng bộ trước để đối chiếu.

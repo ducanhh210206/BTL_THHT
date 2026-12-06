@@ -16,7 +16,7 @@
             <nav aria-label="Điều hướng chính">
                 <a href="{{ url_for('students') }}"{% if request.endpoint == 'students' %} aria-current="page"{% endif %}>Sinh viên</a>
                 {% if system == 'lms' %}
-                    <a href="http://127.0.0.1:8000/">Mở Academic ↗</a>
+                    <a href="{{ config.ACADEMIC_BROWSER_URL }}">Mở Academic ↗</a>
                 {% else %}
                     <a href="{{ url_for('compare') }}"{% if request.endpoint == 'compare' %} aria-current="page"{% endif %}>So sánh dữ liệu</a>
                     <a href="{{ url_for('logs') }}"{% if request.endpoint == 'logs' %} aria-current="page"{% endif %}>Nhật ký</a>
